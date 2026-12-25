@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เสียงพาว่าย</title>
+<meta name="description" content="เกม AR ฝึกเปล่งเสียงสระไทย พยัญชนะ ก–ฮ และ A–Z เปล่งเสียงต่อเนื่องเพื่อพาสัตว์ทะเลไปกินอาหารและกลับบ้าน">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0f3b52">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="เสียงพาว่าย">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Mali:wght@500;600;700&family=Noto+Sans+Thai+Looped:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="load">
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<section id="load"><h1>เสียงพาว่าย</h1><p id="loadText">กำลังปลุกเพื่อนทะเล</p><div class="bar"><i id="loadBar"></i></div></section>
+
+<section id="home">
+  <div class="panel">
+    <div class="sign"><h1>เสียงพาว่าย</h1><p>เปล่งเสียงยาว ๆ พาเพื่อนไปกินอาหารแล้วกลับบ้าน</p></div>
+    <div id="animals" role="radiogroup" aria-label="เลือกเพื่อนสัตว์ทะเล"></div>
+    <div id="sets">
+      <button data-set="vowel" class="big a"><b>อา</b><span>สระไทย</span></button>
+      <button data-set="thai" class="big b"><b>ก</b><span>ก–ฮ</span></button>
+      <button data-set="en" class="big c"><b lang="en">Aa</b><span>A–Z</span></button>
+    </div>
+  </div>
+  <button id="who" type="button" hidden></button>
+  <button id="bSound" class="round" type="button" aria-label="เปิดหรือปิดเสียงเพลง"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.500" r="2.5"/><path class="slash" d="M4 4l16 16"/></svg></button>
+  <button id="gear" class="round" aria-label="ตั้งค่าสำหรับครูและผู้ปกครอง"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button>
+</section>
+
+<section id="grid">
+  <header><button class="round" data-go="home" aria-label="กลับหน้าแรก"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="gridTitle"></h2><span id="gridCount"></span></header>
+  <div id="tiles"></div>
+</section>
+
+<section id="play">
+  <div id="card"><b id="letter"></b><span id="word"></span></div>
+  <nav>
+    <button id="bBack" class="round" aria-label="เลือกตัวอื่น"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="bHear" class="round" aria-label="ฟังเสียงตัวอย่าง"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/></svg></button>
+    <button id="bCam" class="round" aria-label="เปิดหรือปิดกล้อง AR"><svg viewBox="0 0 24 24"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17z"/><circle cx="12" cy="13.200" r="3.400"/></svg></button>
+    <button id="bCenter" class="round" aria-label="วางฉากไว้ตรงหน้า"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="1.500"/></svg></button>
+  </nav>
+  <div id="dock">
+    <div id="mic"><i id="ring"></i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/></svg></div>
+    <div id="mid"><p id="cue" aria-live="polite"></p><div id="track"><img id="tHome" alt="บ้าน"><div id="line"><i id="fill"></i><img id="tAnimal" alt=""></div><img id="tFood" alt="อาหาร"></div></div>
+    <button id="hold">กดค้าง<br>ช่วยว่าย</button>
+  </div>
+  <div id="win"><h2 id="winTitle"></h2><p id="winText"></p><div><button id="again" class="pill">อีกครั้ง</button><button id="next" class="pill go">ตัวต่อไป</button></div></div>
+</section>
+
+<dialog id="settings">
+  <h2>สำหรับครูและผู้ปกครอง</h2>
+  <label>ฉากที่เล่น<select id="sScene"><option value="ar">ห้องของเรา (กล้อง AR)</option><option value="meadow">ใต้ทะเล (ไม่ใช้กล้อง)</option></select></label>
+  <label>ต้องเปล่งเสียงรวมต่อเที่ยว<select id="sSec"><option value="3">3 วินาที เริ่มต้น</option><option value="6">6 วินาที</option><option value="10">10 วินาที</option><option value="16">16 วินาที</option><option value="25">25 วินาที ท้าทาย</option></select></label>
+  <label>ความไวของไมค์<select id="sMargin"><option value="6">ไวมาก สำหรับเสียงเบา</option><option value="10">ปกติ</option><option value="16">ห้องเสียงดัง</option></select></label>
+  <label>ความเข้มงวดของเสียง<select id="sStrict"><option value="1">ปกติ ต้องลากเสียงยาว</option><option value="2">เข้มงวด</option><option value="0">ง่าย มีเสียงก็ว่าย</option></select></label>
+  <button id="sTrain" type="button" class="pill">สอนเสียงสระของเด็ก</button>
+  <label class="chk"><input type="checkbox" id="sVoiced"><span>ฟังเฉพาะเสียงจากลำคอ<small>กันเสียงลมและพัดลม ปิดไว้ถ้าเด็กพูดเสียงกระซิบ</small></span></label>
+  <label class="chk"><input type="checkbox" id="sHold"><span>แสดงปุ่มกดค้างช่วยว่าย<small>ผู้ใหญ่ช่วยพาว่ายได้เมื่อเด็กเหนื่อย</small></span></label>
+  <label class="chk"><input type="checkbox" id="sSound"><span>เพลงและเสียงประกอบ<small>เงียบเองระหว่างที่เด็กเปล่งเสียง</small></span></label>
+  <label class="chk"><input type="checkbox" id="sCalm"><span>โหมดสงบ<small>ลดการเคลื่อนไหวและเสียงประกอบ</small></span></label>
+  <p class="note">เกมฟังว่ามีเสียงเปล่งต่อเนื่องหรือไม่ แต่ไม่ได้ตรวจว่าออกเสียงถูกตัว จึงควรมีผู้ใหญ่นั่งฟังด้วย ภาพและเสียงใช้ในเครื่องนี้เท่านั้น ไม่มีการบันทึกหรือส่งออก</p>
+  <div class="row"><button id="sReset" class="pill">ล้างผลการฝึก</button><button id="sClose" class="pill go">เสร็จแล้ว</button></div>
+</dialog>
+<dialog id="ask"><h2 id="askTitle"></h2><p id="askText"></p><div class="row"><button id="askNo" class="pill"></button><button id="askYes" class="pill go"></button></div></dialog>
+<dialog id="account"></dialog>
+<dialog id="train">
+  <h2>สอนเสียงสระของเด็ก</h2>
+  <p>ให้เกมจำเสียงของเด็กคนนี้ แล้วสัตว์จะว่ายเฉพาะเมื่อออกเสียงตรงกับบทที่ฝึก ควรสอนอย่างน้อย 3 สระที่เสียงต่างกัน เช่น อา อี อู ครูหรือผู้ปกครองพูดนำได้ แต่ให้เด็กเป็นคนอัด</p>
+  <p id="tMsg" role="status"></p>
+  <div class="bar"><i id="tBar"></i></div>
+  <div id="tKeys"></div>
+  <div class="row"><button id="tClear" type="button" class="pill">ลบที่สอนไว้</button><button id="tClose" type="button" class="pill go">เสร็จแล้ว</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous"></script>
+<script src="js/check.js"></script>
+<script src="js/lessons.js"></script><script src="js/animals.js"></script><script src="js/world.js"></script><script src="js/voice.js"></script><script src="js/sound.js"></script><script src="js/account.js"></script><script src="js/game.js"></script>
+</body>
+</html>
