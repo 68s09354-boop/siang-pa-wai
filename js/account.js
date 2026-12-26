@@ -1,13 +1,14 @@
 /* บัญชีครู/ผู้ปกครอง โปรไฟล์นักเรียน และผลการฝึก */
 const Account = (() => {
   const $ = i => document.getElementById(i);
-  let online = false, user = null, students = [], current = null, timer = 0, pending = null;
+  let online = false, device = false, user = null, students = [], current = null, timer = 0, pending = null;
   const local = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
   };
 
   async function call(path, body) {
+    if (device) return Device.call(path, body);
     let r, data;
     try {
       r = await fetch('api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Siang': '1' }, body: JSON.stringify(body) });
@@ -36,7 +37,7 @@ const Account = (() => {
       for (;;) {
         const q = local.get('siang-queue') || [], x = q.find(e => e.user === user); if (!x) break;
         try { await call('results/add', x); }
-        catch (e) { if (e.status === 401) { expired(); break; } if (e.status !== 400 && e.status !== 404) { Game.toast('ยังบันทึกผลขึ้นเว็บไม่ได้ เก็บไว้ในเครื่องก่อน'); break; } }
+        catch (e) { if (e.status === 401) { expired(); break; } if (e.status !== 400 && e.status !== 404) { Game.toast(device ? e.message : 'ยังบันทึกผลขึ้นเว็บไม่ได้ เก็บไว้ในเครื่องก่อน'); break; } }
         local.set('siang-queue', (local.get('siang-queue') || []).filter(e => e.ref !== x.ref));
       }
     } finally { sending = false; }
@@ -57,25 +58,35 @@ const Account = (() => {
   function view(...kids) { const d = $('account'); d.replaceChildren(el('button', { type: 'button', class: 'close', 'aria-label': 'ปิด', onclick: () => d.close() }, '×'), ...kids); if (!d.open) d.showModal(); d.scrollTop = 0; }
   function form(title, parts, submitLabel, run, ...after) {
     const err = el('p', { class: 'err', role: 'alert' }), go = el('button', { type: 'submit', class: 'pill go' }, submitLabel);
-    const f = el('form', { onsubmit: async e => { e.preventDefault(); if (go.disabled) return; err.textContent = ''; go.disabled = true; try { await run(Object.fromEntries(new FormData(f)), f); } catch (x) { if (x.status === 401 && user) { $('account').close(); expired(); } else err.textContent = x.message; } go.disabled = false; } }, ...parts, err, el('div', { class: 'row' }, go));
+    const f = el('form', { onsubmit: async e => { e.preventDefault(); if (go.disabled) return; err.textContent = ''; go.disabled = true; try { await run(Object.fromEntries(new FormData(f)), f); } catch (x) { if (x.status === 401 && user) { $('account').close(); expired(); } else err.textContent = x.message; } go.disabled = false; } }, ...parts.filter(Boolean), err, el('div', { class: 'row' }, go));
     view(el('h2', {}, title), f, after.length ? el('div', { class: 'links' }, ...after) : null);
   }
 
   function login() {
     form('เข้าสู่ระบบครูและผู้ปกครอง', [field('ชื่อผู้ใช้', 'username', 'text', { autocomplete: 'username' }), field('รหัสผ่าน', 'password', 'password', { autocomplete: 'current-password' })], 'เข้าสู่ระบบ',
-      async d => signedIn(await call('login', d)), link('สมัครบัญชีใหม่', signup), link('ลืมรหัสผ่าน', forgot), link('เล่นเลยไม่ต้องเข้าสู่ระบบ', () => $('account').close()));
+      async d => signedIn(await call('login', d)), link('สมัครบัญชีใหม่', signup), link('ลืมรหัสผ่าน', forgot), device && link('ย้ายบัญชีจากเครื่องอื่น', bringIn), link('เล่นเลยไม่ต้องเข้าสู่ระบบ', () => $('account').close()));
   }
   function signup() {
     form('สมัครบัญชีครูหรือผู้ปกครอง', [
       field('ชื่อผู้ใช้', 'username', 'text', { autocomplete: 'username', minlength: 3, maxlength: 30 }),
       field('รหัสผ่าน อย่างน้อย 8 ตัว', 'password', 'password', { autocomplete: 'new-password', minlength: 8 }),
       field('รหัสผ่านอีกครั้ง', 'again', 'password', { autocomplete: 'new-password', minlength: 8 }),
-      el('label', { class: 'chk' }, el('input', { type: 'checkbox', required: '' }), el('span', {}, 'ฉันเป็นครูหรือผู้ปกครอง และได้รับอนุญาตให้บันทึกผลการฝึกของเด็ก', el('small', {}, 'เว็บเก็บเฉพาะชื่อเล่น รูปสัตว์ ค่าที่ตั้ง ผลการฝึก และตัวเลขสรุปรูปเสียงเมื่อสอนเสียงสระ ไม่เก็บไฟล์เสียงหรือภาพ')))], 'สมัครบัญชี',
+      el('label', { class: 'chk' }, el('input', { type: 'checkbox', required: '' }), el('span', {}, 'ฉันเป็นครูหรือผู้ปกครอง และได้รับอนุญาตให้บันทึกผลการฝึกของเด็ก', el('small', {}, 'เว็บเก็บเฉพาะชื่อเล่น รูปสัตว์ ค่าที่ตั้ง ผลการฝึก และตัวเลขสรุปรูปเสียงเมื่อสอนเสียงสระ ไม่เก็บไฟล์เสียงหรือภาพ'))), device && el('p', { class: 'note' }, 'บัญชีนี้เก็บในเครื่องนี้เท่านั้น ใช้เครื่องอื่นได้ด้วยการย้ายบัญชี')], 'สมัครบัญชี',
       async d => { if (d.password !== d.again) throw new Error('รหัสผ่านสองช่องไม่ตรงกัน'); const r = await call('signup', { username: d.username, password: d.password }); recovery(r); }, link('มีบัญชีแล้ว เข้าสู่ระบบ', login));
   }
   function forgot() {
     form('ตั้งรหัสผ่านใหม่', [field('ชื่อผู้ใช้', 'username', 'text', { autocomplete: 'username' }), field('รหัสกู้คืนที่จดไว้ตอนสมัคร', 'code', 'text', { autocomplete: 'off' }), field('รหัสผ่านใหม่ อย่างน้อย 8 ตัว', 'password', 'password', { autocomplete: 'new-password', minlength: 8 })], 'ตั้งรหัสใหม่',
       async d => recovery(await call('reset', d)), link('กลับไปหน้าเข้าสู่ระบบ', login));
+  }
+  /* ย้ายบัญชีข้ามเครื่องด้วยไฟล์ เฉพาะเว็บที่ไม่มีเซิร์ฟเวอร์ */
+  function bringIn() {
+    form('ย้ายบัญชีจากเครื่องอื่น', [el('p', {}, 'เครื่องเดิม: แตะชื่อนักเรียนมุมบน แล้วเลือก สำรองหรือย้ายเครื่อง จะได้ไฟล์มาเปิดที่นี่'), field('ไฟล์บัญชี', 'file', 'file', { accept: '.json,application/json' }), field('รหัสผ่านของบัญชีนั้น', 'password', 'password', { autocomplete: 'current-password' })], 'ย้ายเข้าเครื่องนี้',
+      async d => { if (d.file.size > 5e6) throw new Error('ไฟล์ใหญ่เกินไป'); signedIn(await call('import', { text: await d.file.text(), password: d.password })); }, link('กลับไปหน้าเข้าสู่ระบบ', login));
+  }
+  async function takeOut() {
+    await flushNow(); const data = await call('export'), name = `เสียงพาว่าย-${user}.json`, file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+    view(el('h2', {}, 'สำรองหรือย้ายเครื่อง'), el('p', {}, 'บันทึกไฟล์นี้แล้วส่งไปอีกเครื่อง เปิดเว็บนี้ที่เครื่องนั้น เลือก เข้าสู่ระบบ แล้ว ย้ายบัญชีจากเครื่องอื่น'), el('p', { class: 'note' }, 'ในไฟล์มีชื่อเล่นและผลการฝึก ส่งให้เฉพาะคนที่ไว้ใจ ผลที่เล่นหลังจากนี้จะไม่ตามไปเอง ต้องทำไฟล์ใหม่'),
+      el('div', { class: 'row' }, btn('บันทึกไฟล์', () => { const url = URL.createObjectURL(file); el('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }, 'go'), btn('ย้อนกลับ', picker)));
   }
   function recovery(r) {
     const code = el('output', { class: 'code' }, r.recovery), copy = btn('คัดลอก', () => navigator.clipboard?.writeText(r.recovery).then(() => copy.textContent = 'คัดลอกแล้ว', () => { }));
@@ -88,7 +99,7 @@ const Account = (() => {
       el('div', { class: 'kids' }, ...students.map(s => el('button', { type: 'button', class: current && s.id === current.id ? 'on' : '', onclick: () => { select(s); $('account').close(); } }, face(s.avatar), el('b', {}, s.name))),
         el('button', { type: 'button', class: 'add', onclick: () => studentForm() }, el('i', {}, '+'), el('b', {}, 'เพิ่มนักเรียน'))),
       el('div', { class: 'row' }, students.length ? btn('ผลการฝึก', reports, 'go') : null),
-      el('div', { class: 'links' }, el('span', {}, 'บัญชี ' + user), link('ออกจากระบบ', logout), link('ลบบัญชี', deleteAccount)));
+      el('div', { class: 'links' }, el('span', {}, 'บัญชี ' + user), device && link('สำรองหรือย้ายเครื่อง', takeOut), link('ออกจากระบบ', logout), link('ลบบัญชี', deleteAccount)));
   }
   function studentForm(s) {
     const avatars = el('div', { class: 'avatars' }, ...Animals.keys.map((k, i) => el('label', {}, el('input', { type: 'radio', name: 'avatar', value: k, ...((s ? s.avatar === k : i === 0) ? { checked: '' } : {}) }), face(k))));
@@ -135,8 +146,9 @@ const Account = (() => {
   async function init() {
     $('who').onclick = () => user ? picker() : login();
     addEventListener('online', flushQueue);
-    addEventListener('pagehide', () => { if (pending && user) fetch('api/students/settings', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Siang': '1' }, body: JSON.stringify(pending) }); });
-    let me; try { me = await call('me'); } catch (e) { return; } // เว็บโฮสต์ที่ไม่มีเซิร์ฟเวอร์: เล่นได้ แต่ไม่มีระบบบัญชี
+    addEventListener('pagehide', () => { if (device) flushNow(); else if (pending && user) fetch('api/students/settings', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Siang': '1' }, body: JSON.stringify(pending) }); });
+    try { device = (await fetch('api/me')).status === 404 && !!(window.crypto && crypto.subtle); } catch (e) { } // ไม่มีเซิร์ฟเวอร์: เก็บบัญชีในเครื่องแทน
+    let me; try { me = await call('me'); } catch (e) { return; }
     online = true;
     if (!me.user) return chip();
     user = me.user; students = me.students; flushQueue(); const last = local.get('siang-last'), s = last && last.user === user && students.find(x => x.id === last.id);
