@@ -25,6 +25,7 @@ const Game = (() => {
   const applySound = () => { Sound.set(S.sound, S.calm); const b = $('bSound'); b.classList.toggle('off', !S.sound); b.setAttribute('aria-pressed', S.sound); };
   function goHome() { World.ar.on && World.arStop(); st = 'home'; $('play').classList.remove('won'); World.fprog[0] = 0; World.fprog[1] = 1; pal.group.position.set(-3.1, 0, World.pathZ(-3.1) + .1); head = pal.def.home || .5; World.setShot({ kind: 'home' }, pal, true); show('home'); }
   function goGrid(s) {
+    if (!Account.gate()) return;
     set = s || set; if (World.ar.on) World.arStop(); st = 'home'; const L = LESSONS[set]; $('gridTitle').textContent = L.title; $('gridCount').textContent = `ฝึกแล้ว ${L.items.filter(i => S.done[i.id]).length} จาก ${L.items.length}`;
     $('tiles').replaceChildren(...L.items.map((it, i) => { const b = document.createElement('button'), a = document.createElement('b'), c = document.createElement('span'); a.textContent = it.show; const d = S.done[it.id]; c.textContent = d > .1 ? `ยาวสุด ${d.toFixed(1)} วิ` : d ? 'ฝึกแล้ว' : it.name; if (d) b.className = 'done'; if (it.en) b.classList.add('en'); b.append(a, c); b.onclick = () => open(i); return b; })); show('grid');
   }
@@ -148,7 +149,7 @@ const Game = (() => {
       pics['f_' + k] = World.snapshot(World.foods[a.def.foodKind], '#dff1f4', (c, o) => { o.position.set(0, 0, 0); c.position.set(0, 1.05, 1.3); c.lookAt(0, .08, 0); }); $('loadBar').style.width = ++i / 7 * 100 + '%'; await pause();
     }
     World.setAnimal('clown'); pics.house = World.snapshot(World.house, '#4bb4cf', (c, o) => { o.position.set(0, 0, 0); o.rotation.y = .5; o.scale.setScalar(1); c.position.set(0, 1.9, 7.4); c.lookAt(0, 1.2, 0); });
-    $('animals').replaceChildren(...Animals.keys.map(k => { const b = document.createElement('button'), m = new Image(); m.src = pics[k]; m.alt = Animals.DEF[k].th; b.dataset.k = k; b.setAttribute('role', 'radio'); b.append(m); b.onclick = () => { choose(k); goHome(); Sound.pet(k); }; return b; }));
+    $('animals').replaceChildren(...Animals.keys.map(k => { const b = document.createElement('button'), m = new Image(); m.src = pics[k]; m.alt = Animals.DEF[k].th; b.dataset.k = k; b.setAttribute('role', 'radio'); b.append(m); b.onclick = () => { if (!Account.gate()) return; choose(k); goHome(); Sound.pet(k); }; return b; }));
     if (!pals[S.animal]) S.animal = 'clown'; choose(S.animal); wire(); applySound(); goHome(); prev = performance.now(); requestAnimationFrame(step); Account.init();
   })().catch(e => { console.error(e); $('loadText').textContent = 'เครื่องนี้แสดงภาพ 3 มิติไม่ได้ ลองเปิดด้วย Chrome หรือ Safari รุ่นใหม่'; });
   return { S, useProfile, toast, get state() { return { screen, st, prog, best, talking: held || Voice.on, x: pal && pal.group.position.x }; }, get pal() { return pal; }, setHeld(v) { held = v; }, choose, pics };

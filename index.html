@@ -58,20 +58,20 @@
   <label>ฉากที่เล่น<select id="sScene"><option value="ar">ห้องของเรา (กล้อง AR)</option><option value="meadow">ใต้ทะเล (ไม่ใช้กล้อง)</option></select></label>
   <label>ต้องเปล่งเสียงรวมต่อเที่ยว<select id="sSec"><option value="3">3 วินาที เริ่มต้น</option><option value="6">6 วินาที</option><option value="10">10 วินาที</option><option value="16">16 วินาที</option><option value="25">25 วินาที ท้าทาย</option></select></label>
   <label>ความไวของไมค์<select id="sMargin"><option value="6">ไวมาก สำหรับเสียงเบา</option><option value="10">ปกติ</option><option value="16">ห้องเสียงดัง</option></select></label>
-  <label>ความเข้มงวดของเสียง<select id="sStrict"><option value="1">ปกติ ต้องลากเสียงยาว</option><option value="2">เข้มงวด</option><option value="0">ง่าย มีเสียงก็ว่าย</option></select></label>
+  <label>ความเข้มงวดของเสียง<select id="sStrict"><option value="1">ปกติ ต้องลากเสียงยาวและตรงสระ</option><option value="2">เข้มงวด</option><option value="0">ง่าย มีเสียงอะไรก็ว่าย</option></select></label>
   <button id="sTrain" type="button" class="pill">สอนเสียงสระของเด็ก</button>
   <label class="chk"><input type="checkbox" id="sVoiced"><span>ฟังเฉพาะเสียงจากลำคอ<small>กันเสียงลมและพัดลม ปิดไว้ถ้าเด็กพูดเสียงกระซิบ</small></span></label>
   <label class="chk"><input type="checkbox" id="sHold"><span>แสดงปุ่มกดค้างช่วยว่าย<small>ผู้ใหญ่ช่วยพาว่ายได้เมื่อเด็กเหนื่อย</small></span></label>
   <label class="chk"><input type="checkbox" id="sSound"><span>เพลงและเสียงประกอบ<small>เงียบเองระหว่างที่เด็กเปล่งเสียง</small></span></label>
   <label class="chk"><input type="checkbox" id="sCalm"><span>โหมดสงบ<small>ลดการเคลื่อนไหวและเสียงประกอบ</small></span></label>
-  <p class="note">เกมฟังว่ามีเสียงเปล่งต่อเนื่องหรือไม่ แต่ไม่ได้ตรวจว่าออกเสียงถูกตัว จึงควรมีผู้ใหญ่นั่งฟังด้วย ภาพและเสียงใช้ในเครื่องนี้เท่านั้น ไม่มีการบันทึกหรือส่งออก</p>
+  <p class="note">เกมตรวจว่าลากเสียงต่อเนื่องและเป็นเสียงสระของตัวที่เลือก แต่แยกสระที่คล้ายกันได้ไม่ทุกครั้ง และแยกพยัญชนะ เช่น กอ กับ ขอ ไม่ได้ จึงควรมีผู้ใหญ่นั่งฟังด้วย ภาพและเสียงใช้ในเครื่องนี้เท่านั้น ไม่มีการบันทึกหรือส่งออก</p>
   <div class="row"><button id="sReset" class="pill">ล้างผลการฝึก</button><button id="sClose" class="pill go">เสร็จแล้ว</button></div>
 </dialog>
 <dialog id="ask"><h2 id="askTitle"></h2><p id="askText"></p><div class="row"><button id="askNo" class="pill"></button><button id="askYes" class="pill go"></button></div></dialog>
 <dialog id="account"></dialog>
 <dialog id="train">
   <h2>สอนเสียงสระของเด็ก</h2>
-  <p>ให้เกมจำเสียงของเด็กคนนี้ แล้วสัตว์จะว่ายเฉพาะเมื่อออกเสียงตรงกับบทที่ฝึก ควรสอนอย่างน้อย 3 สระที่เสียงต่างกัน เช่น อา อี อู ครูหรือผู้ปกครองพูดนำได้ แต่ให้เด็กเป็นคนอัด</p>
+  <p>ให้เกมจำเสียงของเด็กคนนี้ จะแยกสระที่คล้ายกันได้แม่นขึ้น ควรสอนอย่างน้อย 3 สระที่เสียงต่างกัน เช่น อา อี อู ครูหรือผู้ปกครองพูดนำได้ แต่ให้เด็กเป็นคนอัด</p>
   <p id="tMsg" role="status"></p>
   <div class="bar"><i id="tBar"></i></div>
   <div id="tKeys"></div>

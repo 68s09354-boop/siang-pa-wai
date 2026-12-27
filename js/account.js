@@ -1,7 +1,7 @@
 /* บัญชีครู/ผู้ปกครอง โปรไฟล์นักเรียน และผลการฝึก */
 const Account = (() => {
   const $ = i => document.getElementById(i);
-  let online = false, device = false, user = null, students = [], current = null, timer = 0, pending = null;
+  let online = false, device = false, tried = false, user = null, students = [], current = null, timer = 0, pending = null;
   const local = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -17,7 +17,7 @@ const Account = (() => {
     if (!r.ok) throw Object.assign(new Error(data.error || 'ทำรายการไม่ได้'), { status: r.status });
     return data;
   }
-  function expired() { flushNow(); user = null; students = []; current = null; chip(); Game.useProfile(null); Game.toast('หมดเวลาเข้าสู่ระบบ เข้าใหม่เพื่อบันทึกผล'); }
+  function expired() { flushNow(); user = null; students = []; current = null; chip(); Game.useProfile(null); Game.toast('หมดเวลาเข้าสู่ระบบ เข้าใหม่เพื่อเล่นต่อ'); gate(); }
 
   /* ---------- บันทึกผลและค่าที่ตั้ง ---------- */
   function saveSettings(S) {
@@ -55,16 +55,23 @@ const Account = (() => {
   const field = (label, name, type, extra = {}) => el('label', {}, label, el('input', { name, type, required: '', autocapitalize: 'none', spellcheck: 'false', ...extra }));
   const face = k => el('img', { src: Game.pics[k] || '', alt: Animals.DEF[k].th });
 
-  function view(...kids) { const d = $('account'); d.replaceChildren(el('button', { type: 'button', class: 'close', 'aria-label': 'ปิด', onclick: () => d.close() }, '×'), ...kids); if (!d.open) d.showModal(); d.scrollTop = 0; }
+  function view(...kids) { const d = $('account'); d.replaceChildren(...current ? [el('button', { type: 'button', class: 'close', 'aria-label': 'ปิด', onclick: () => d.close() }, '×')] : [], ...kids); if (!d.open) d.showModal(); d.scrollTop = 0; }
   function form(title, parts, submitLabel, run, ...after) {
     const err = el('p', { class: 'err', role: 'alert' }), go = el('button', { type: 'submit', class: 'pill go' }, submitLabel);
     const f = el('form', { onsubmit: async e => { e.preventDefault(); if (go.disabled) return; err.textContent = ''; go.disabled = true; try { await run(Object.fromEntries(new FormData(f)), f); } catch (x) { if (x.status === 401 && user) { $('account').close(); expired(); } else err.textContent = x.message; } go.disabled = false; } }, ...parts.filter(Boolean), err, el('div', { class: 'row' }, go));
     view(el('h2', {}, title), f, after.length ? el('div', { class: 'links' }, ...after) : null);
   }
 
+  /* ต้องเข้าสู่ระบบและเลือกนักเรียนก่อนจึงเลือกเล่นได้ */
+  function gate() {
+    if (current) return true;
+    if (online) user ? (students.length ? picker() : studentForm()) : login();
+    else if (tried) view(el('h2', {}, 'ยังเข้าสู่ระบบไม่ได้'), el('p', {}, window.isSecureContext ? 'ตรวจอินเทอร์เน็ต และปิดโหมดส่วนตัวของเบราว์เซอร์ แล้วลองใหม่' : 'หน้านี้ต้องเปิดผ่าน https จึงจะเข้าสู่ระบบได้'), el('div', { class: 'row' }, btn('ลองใหม่', () => location.reload(), 'go')));
+    return false;
+  }
   function login() {
     form('เข้าสู่ระบบครูและผู้ปกครอง', [field('ชื่อผู้ใช้', 'username', 'text', { autocomplete: 'username' }), field('รหัสผ่าน', 'password', 'password', { autocomplete: 'current-password' })], 'เข้าสู่ระบบ',
-      async d => signedIn(await call('login', d)), link('สมัครบัญชีใหม่', signup), link('ลืมรหัสผ่าน', forgot), device && link('ย้ายบัญชีจากเครื่องอื่น', bringIn), link('เล่นเลยไม่ต้องเข้าสู่ระบบ', () => $('account').close()));
+      async d => signedIn(await call('login', d)), link('สมัครบัญชีใหม่', signup), link('ลืมรหัสผ่าน', forgot), device && link('ย้ายบัญชีจากเครื่องอื่น', bringIn));
   }
   function signup() {
     form('สมัครบัญชีครูหรือผู้ปกครอง', [
@@ -111,7 +118,7 @@ const Account = (() => {
   async function logout() { await flushNow(); try { await call('logout', {}); } catch (e) { if (e.status !== 401) return Game.toast(e.message); } user = null; students = []; current = null; chip(); Game.useProfile(null); login(); }
   function deleteAccount() {
     form('ลบบัญชีถาวร', [el('p', {}, `บัญชี ${user} นักเรียน ${students.length} คน และผลการฝึกทั้งหมดจะหายไป เรียกคืนไม่ได้`), field('ใส่รหัสผ่านเพื่อยืนยัน', 'password', 'password', { autocomplete: 'current-password' })], 'ลบบัญชีถาวร',
-      async d => { await call('account/delete', d); local.set('siang-queue', (local.get('siang-queue') || []).filter(e => e.user !== user)); user = null; students = []; current = null; chip(); Game.useProfile(null); $('account').close(); Game.toast('ลบบัญชีแล้ว'); }, link('ไม่ลบ ย้อนกลับ', picker));
+      async d => { await call('account/delete', d); local.set('siang-queue', (local.get('siang-queue') || []).filter(e => e.user !== user)); user = null; students = []; current = null; chip(); Game.useProfile(null); login(); Game.toast('ลบบัญชีแล้ว'); }, link('ไม่ลบ ย้อนกลับ', picker));
   }
 
   /* ---------- ผลการฝึก ---------- */
@@ -146,13 +153,14 @@ const Account = (() => {
   async function init() {
     $('who').onclick = () => user ? picker() : login();
     addEventListener('online', flushQueue);
+    $('account').oncancel = e => { if (!current) e.preventDefault(); }; $('account').onclose = () => { if (!$('account').open) gate(); };
     addEventListener('pagehide', () => { if (device) flushNow(); else if (pending && user) fetch('api/students/settings', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Siang': '1' }, body: JSON.stringify(pending) }); });
-    try { device = (await fetch('api/me')).status === 404 && !!(window.crypto && crypto.subtle); } catch (e) { } // ไม่มีเซิร์ฟเวอร์: เก็บบัญชีในเครื่องแทน
-    let me; try { me = await call('me'); } catch (e) { return; }
+    try { device = (location.protocol === 'file:' || (await fetch('api/me')).status === 404) && !!(window.crypto && crypto.subtle); } catch (e) { } // ไม่มีเซิร์ฟเวอร์: เก็บบัญชีในเครื่องแทน
+    let me; try { me = await call('me'); } catch (e) { tried = true; return gate(); }
     online = true;
-    if (!me.user) return chip();
+    if (!me.user) { chip(); return gate(); }
     user = me.user; students = me.students; flushQueue(); const last = local.get('siang-last'), s = last && last.user === user && students.find(x => x.id === last.id);
     if (s) select(s); else { chip(); students.length ? picker() : studentForm(); }
   }
-  return { init, record, saveSettings, clearResults, get active() { return !!current; } };
+  return { init, gate, record, saveSettings, clearResults, get active() { return !!current; } };
 })();

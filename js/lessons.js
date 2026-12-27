@@ -11,12 +11,12 @@ const LESSONS = (() => {
     .split(',').map(s => { const [c, w] = s.split(' '); return { id: 'c' + c, show: c, say: c + 'อ ' + w, name: c + 'อ ' + w, cue: c + 'ออออ' }; });
   const en = 'A เอ Ant มด,B บี Bird นก,C ซี Cat แมว,D ดี Dog หมา,E อี Elephant ช้าง,F เอฟ Fish ปลา,G จี Goat แพะ,H เอช Horse ม้า,I ไอ Iguana อีกัวนา,J เจ Jellyfish แมงกะพรุน,K เค Koala โคอาลา,L แอล Lion สิงโต,M เอ็ม Monkey ลิง,N เอ็น Newt นิวต์,O โอ Owl นกฮูก,P พี Panda แพนด้า,Q คิว Quail นกกระทา,R อาร์ Rabbit กระต่าย,S เอส Snake งู,T ที Tiger เสือ,U ยู Urchin เม่นทะเล,V วี Vulture แร้ง,W ดับเบิลยู Whale วาฬ,X เอ็กซ์ Fox จิ้งจอก,Y วาย Yak จามรี,Z แซด Zebra ม้าลาย'
     .split(',').map(s => { const [c, r, w, t] = s.split(' '); return { id: 'e' + c, show: c + c.toLowerCase(), say: c, name: `${w} ${t}`, cue: r + '–––', en: true }; });
-  /* เสียงลากของแต่ละบทตรงกับเสียงสระพื้นฐานตัวไหน (ใช้ตรวจเมื่อสอนเสียงเด็กไว้) */
+  /* เสียงลากของแต่ละบทตรงกับเสียงสระพื้นฐานตัวไหน บทที่ลากเสียงนาสิก (อำ L M N) รับเสียงกว้างกว่า กันได้เฉพาะเสียงที่ต่างชัด */
   const BASE = [['a', 'อา'], ['i', 'อี'], ['ue', 'อือ'], ['u', 'อู'], ['e', 'เอ'], ['ae', 'แอ'], ['o', 'โอ'], ['aw', 'ออ'], ['oe', 'เออ']].map(([k, show]) => ({ k, show }));
-  const map = 'a a i i ue ue u u e e ae ae o o aw aw oe oe i,a i,a ue,a ue,a u,a u,a - a,i a,i a,o,u ue ue ue ue'.split(' ');
-  vowels.forEach((it, i) => it.sounds = map[i] === '-' ? null : map[i].split(','));
+  const map = 'a a i i ue ue u u e e ae ae o o aw aw oe oe i,a i,a ue,a ue,a u,a u,a a,aw,ue,oe,u,o a,i a,i a,o,u ue ue ue ue'.split(' ');
+  vowels.forEach((it, i) => it.sounds = map[i].split(','));
   thai.forEach(it => it.sounds = ['aw']);
-  const tail = { A: 'e,i', B: 'i', C: 'i', D: 'i', E: 'i', F: 'e', G: 'i', H: 'e', I: 'a,i', J: 'e,i', K: 'e,i', O: 'o,u', P: 'i', Q: 'u', R: 'a', S: 'e', T: 'i', U: 'u', V: 'i', W: 'u', X: 'e', Y: 'a,i', Z: 'ae' }; // L M N ลากเสียงนาสิก จึงไม่ตรวจชนิดสระ
-  en.forEach(it => it.sounds = tail[it.id.slice(1)] ? tail[it.id.slice(1)].split(',') : null);
+  const tail = { A: 'e,i', B: 'i', C: 'i', D: 'i', E: 'i', F: 'e', G: 'i', H: 'e', I: 'a,i', J: 'e,i', K: 'e,i', L: 'e,ae,oe,o,aw,u', M: 'e,ae,ue,oe,u,o', N: 'e,ae,ue,oe,u,o', O: 'o,u', P: 'i', Q: 'u', R: 'a', S: 'e', T: 'i', U: 'u', V: 'i', W: 'u', X: 'e', Y: 'a,i', Z: 'ae' };
+  en.forEach(it => it.sounds = tail[it.id.slice(1)].split(','));
   return { base: BASE, vowel: { title: 'สระไทย', items: vowels }, thai: { title: 'ก–ฮ', items: thai }, en: { title: 'A–Z', items: en } };
 })();
