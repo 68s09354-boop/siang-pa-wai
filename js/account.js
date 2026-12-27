@@ -55,7 +55,15 @@ const Account = (() => {
   const field = (label, name, type, extra = {}) => el('label', {}, label, el('input', { name, type, required: '', autocapitalize: 'none', spellcheck: 'false', ...extra }));
   const face = k => el('img', { src: Game.pics[k] || '', alt: Animals.DEF[k].th });
 
-  function view(...kids) { const d = $('account'); d.replaceChildren(...current ? [el('button', { type: 'button', class: 'close', 'aria-label': 'ปิด', onclick: () => d.close() }, '×')] : [], ...kids); if (!d.open) d.showModal(); d.scrollTop = 0; }
+  /* ยังไม่ได้เลือกนักเรียน: แสดงในหน้าเข้าสู่ระบบ ระหว่างเล่น: แสดงเป็นหน้าต่างซ้อนบนเกม */
+  function view(...kids) {
+    const d = $('account'); kids = kids.filter(Boolean);
+    if (!current) {
+      if (d.open) d.close(); $('bGate').hidden = false; $('gate').replaceChildren(...kids); $('door').scrollTop = 0;
+      if (matchMedia('(pointer:fine)').matches) $('gate').querySelector('input[type=text]')?.focus(); return;
+    }
+    d.replaceChildren(el('button', { type: 'button', class: 'close', 'aria-label': 'ปิด', onclick: () => d.close() }, '×'), ...kids); if (!d.open) d.showModal(); d.scrollTop = 0;
+  }
   function form(title, parts, submitLabel, run, ...after) {
     const err = el('p', { class: 'err', role: 'alert' }), go = el('button', { type: 'submit', class: 'pill go' }, submitLabel);
     const f = el('form', { onsubmit: async e => { e.preventDefault(); if (go.disabled) return; err.textContent = ''; go.disabled = true; try { await run(Object.fromEntries(new FormData(f)), f); } catch (x) { if (x.status === 401 && user) { $('account').close(); expired(); } else err.textContent = x.message; } go.disabled = false; } }, ...parts.filter(Boolean), err, el('div', { class: 'row' }, go));
@@ -98,6 +106,7 @@ const Account = (() => {
   function recovery(r) {
     const code = el('output', { class: 'code' }, r.recovery), copy = btn('คัดลอก', () => navigator.clipboard?.writeText(r.recovery).then(() => copy.textContent = 'คัดลอกแล้ว', () => { }));
     view(el('h2', {}, 'จดรหัสกู้คืนนี้ไว้'), el('p', {}, 'ใช้ตั้งรหัสผ่านใหม่เมื่อลืม รหัสนี้จะแสดงครั้งเดียว'), code, el('div', { class: 'row' }, copy, btn('จดแล้ว ไปต่อ', () => signedIn(r), 'go')));
+    $('bGate').hidden = !current; // รหัสแสดงครั้งเดียว ไม่ให้กดกลับก่อนจด
   }
   function signedIn(r) { user = r.user; students = r.students; current = null; chip(); flushQueue(); students.length ? picker() : studentForm(); }
 
@@ -153,7 +162,6 @@ const Account = (() => {
   async function init() {
     $('who').onclick = () => user ? picker() : login();
     addEventListener('online', flushQueue);
-    $('account').oncancel = e => { if (!current) e.preventDefault(); }; $('account').onclose = () => { if (!$('account').open) gate(); };
     addEventListener('pagehide', () => { if (device) flushNow(); else if (pending && user) fetch('api/students/settings', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Siang': '1' }, body: JSON.stringify(pending) }); });
     try { device = (location.protocol === 'file:' || (await fetch('api/me')).status === 404) && !!(window.crypto && crypto.subtle); } catch (e) { } // ไม่มีเซิร์ฟเวอร์: เก็บบัญชีในเครื่องแทน
     let me; try { me = await call('me'); } catch (e) { tried = true; return gate(); }

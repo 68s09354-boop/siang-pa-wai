@@ -10,12 +10,24 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Mali:wght@500;600;700&family=Noto+Sans+Thai+Looped:wght@600;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body data-screen="load">
 <canvas id="stage" aria-hidden="true"></canvas>
 
 <section id="load"><h1>เสียงพาว่าย</h1><p id="loadText">กำลังปลุกเพื่อนทะเล</p><div class="bar"><i id="loadBar"></i></div></section>
+
+<section id="start">
+  <div class="panel">
+    <div class="sign"><h1>เสียงพาว่าย</h1><p>เปล่งเสียงยาว ๆ พาเพื่อนไปกินอาหารแล้วกลับบ้าน</p></div>
+    <button id="bStart" class="pill go" type="button">เริ่ม</button>
+  </div>
+</section>
+
+<section id="login">
+  <header><button id="bGate" class="round" type="button" aria-label="กลับหน้าเริ่ม"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>เสียงพาว่าย</h2></header>
+  <div id="door"><div id="gate"><p>กำลังเปิดหน้าเข้าสู่ระบบ</p></div></div>
+</section>
 
 <section id="home">
   <div class="panel">
@@ -80,7 +92,7 @@
 <div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous"></script>
-<script src="js/check.js"></script>
-<script src="js/lessons.js"></script><script src="js/animals.js"></script><script src="js/world.js"></script><script src="js/voice.js"></script><script src="js/sound.js"></script><script src="js/device.js"></script><script src="js/account.js"></script><script src="js/game.js"></script>
+<script src="js/check.js?v=3"></script>
+<script src="js/lessons.js?v=3"></script><script src="js/animals.js?v=3"></script><script src="js/world.js?v=3"></script><script src="js/voice.js?v=3"></script><script src="js/sound.js?v=3"></script><script src="js/device.js?v=3"></script><script src="js/account.js?v=3"></script><script src="js/game.js?v=3"></script>
 </body>
 </html>

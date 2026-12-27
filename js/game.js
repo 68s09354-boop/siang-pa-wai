@@ -5,7 +5,7 @@ const Game = (() => {
   const S = Object.assign({ animal: 'clown', scene: 'ar', sec: 6, margin: 10, voiced: true, hold: false, sound: true, strict: 1, prints: {}, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, done: {} }, store);
   const GUEST = JSON.parse(JSON.stringify(S, (k, v) => k === 'done' ? undefined : v));
   const save = () => { if (Account.active) return Account.saveSettings(S); try { localStorage.setItem('siang-pa-wai', JSON.stringify(S)); } catch (e) { } };
-  const pals = {}, pics = {}; let pal, screen = 'load', set = 'vowel', item, idx = 0, st = 'idle', prog = 0, stT = 0, head = 0, held = false, best = 0, micOK = false;
+  const pals = {}, pics = {}; let pal, screen = 'load', set = 'vowel', item, idx = 0, st = 'idle', prog = 0, stT = 0, head = 0, held = false, best = 0, micOK = false, started = false;
   const show = s => { document.body.dataset.screen = screen = s; awake(); };
   let lock = null, locking = false; // เด็กใช้เสียงไม่ได้แตะจอ จึงกันจอดับระหว่างเล่น
   async function awake() {
@@ -23,7 +23,9 @@ const Game = (() => {
     document.querySelectorAll('#animals button').forEach(b => b.setAttribute('aria-checked', b.dataset.k === k));
   }
   const applySound = () => { Sound.set(S.sound, S.calm); const b = $('bSound'); b.classList.toggle('off', !S.sound); b.setAttribute('aria-pressed', S.sound); };
-  function goHome() { World.ar.on && World.arStop(); st = 'home'; $('play').classList.remove('won'); World.fprog[0] = 0; World.fprog[1] = 1; pal.group.position.set(-3.1, 0, World.pathZ(-3.1) + .1); head = pal.def.home || .5; World.setShot({ kind: 'home' }, pal, true); show('home'); }
+  function goHome() { World.ar.on && World.arStop(); st = 'home'; $('play').classList.remove('won'); World.fprog[0] = 0; World.fprog[1] = 1; pal.group.position.set(-3.1, 0, World.pathZ(-3.1) + .1); head = pal.def.home || .5; World.setShot({ kind: 'home' }, pal, true); show(!started ? 'start' : Account.active ? 'home' : 'login'); }
+  function start() { started = true; if (Account.active) goHome(); else { show('login'); Account.gate(); } } // กดเริ่มก่อน แล้วจึงเข้าสู่ระบบ
+  function backToStart() { started = false; goHome(); }
   function goGrid(s) {
     if (!Account.gate()) return;
     set = s || set; if (World.ar.on) World.arStop(); st = 'home'; const L = LESSONS[set]; $('gridTitle').textContent = L.title; $('gridCount').textContent = `ฝึกแล้ว ${L.items.filter(i => S.done[i.id]).length} จาก ${L.items.length}`;
@@ -60,7 +62,7 @@ const Game = (() => {
   let prev = performance.now(), cueWas = '', puff = 0, talkUntil = 0;
   const cue = t => { if (t !== cueWas) $('cue').textContent = cueWas = t; };
   function step(now) {
-    requestAnimationFrame(step); const dt = Math.min(.05, (now - prev) / 1000); prev = now; Sound.music(!busy && !$('train').open && !(screen === 'play' && st !== 'win')); if (screen === 'grid' || document.hidden) return; stT += dt;
+    requestAnimationFrame(step); const dt = Math.min(.05, (now - prev) / 1000); prev = now; Sound.music(!busy && !$('train').open && !(screen === 'play' && st !== 'win')); if (screen === 'grid' || screen === 'login' || document.hidden) return; stT += dt;
     if (screen === 'play') Voice.tick(dt); let speed = 0, eat = false, joy = false, want = head;
     const talking = held || (micOK && Voice.on), len = endX() - World.X0;
     if (talking) talkUntil = now + 600; const shown = now < talkUntil; // หน้าจอค่อย ๆ เปลี่ยน ไม่กะพริบตามเสียงที่ขาดช่วง
@@ -91,7 +93,7 @@ const Game = (() => {
     addEventListener('pointerdown', () => { Sound.unlock(); Voice.wake(); }, true); addEventListener('touchend', () => { Sound.unlock(); Voice.wake(); }, true); addEventListener('keydown', () => Sound.unlock(), true);
     addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.closest('#animals') && !['hold', 'bHear'].includes(b.id) && !(screen === 'play' && st !== 'win')) Sound.click(); });
     $('bSound').onclick = () => { S.sound = !S.sound; save(); applySound(); };
-    document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => goGrid(b.dataset.set)); document.querySelector('[data-go]').onclick = goHome;
+    document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => goGrid(b.dataset.set)); document.querySelector('[data-go]').onclick = goHome; $('bStart').onclick = start; $('bGate').onclick = backToStart;
     $('bBack').onclick = () => { window.speechSynthesis && speechSynthesis.cancel(); Voice.unhush(0); $('play').classList.remove('won'); goGrid(); };
     $('bHear').onclick = () => { if (!Voice.say(item.say, item.en ? 'en' : 'th')) toast(`เครื่องนี้ไม่มีเสียงอ่านภาษา${item.en ? 'อังกฤษ' : 'ไทย'} ให้ผู้ใหญ่ช่วยอ่านให้ฟังนะ`); };
     $('bCam').onclick = async () => { if (World.ar.on) { World.arStop(); S.scene = 'meadow'; World.setShot({ kind: st === 'win' ? 'win' : 'walk', dir: st === 'back' ? -1 : 1 }, pal, true); } else if (await camOn()) S.scene = 'ar'; save(); syncCam(); };
